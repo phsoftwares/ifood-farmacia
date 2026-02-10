@@ -1,4 +1,4 @@
-# Integração iFood ITEM API - Delphi Seattle
+# Integração iFood ITEM API - Delphi
 
 
 Este repositório fornece uma **integração pronta com a API de itens do iFood** usando Delphi Seattle.  
