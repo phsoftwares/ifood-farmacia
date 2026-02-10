@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<BorlandProject>
+	<Transactions>
+    <Transaction>2026/02/09 21:34:50.000.255,=C:\Users\Pedro Barros\Documents\Embarcadero\Studio\Projects\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:34:56.000.834,C:\Users\Pedro Barros\Documents\Embarcadero\Studio\Projects\Unit1.pas=C:\Users\Pedro Barros\Documents\Embarcadero\Studio\Projects\frmPrincipal.pas</Transaction>
+    <Transaction>2026/02/09 21:34:56.000.834,C:\Users\Pedro Barros\Documents\Embarcadero\Studio\Projects\Unit1.dfm=C:\Users\Pedro Barros\Documents\Embarcadero\Studio\Projects\frmPrincipal.dfm</Transaction>
+    <Transaction>2026/02/09 21:35:03.000.872,C:\Users\Pedro Barros\Documents\Embarcadero\Studio\Projects\Project1.dproj=C:\Users\Pedro Barros\Documents\Embarcadero\Studio\Projects\ProjetoIfoodFarmacia.dproj</Transaction>
+    <Transaction>2026/02/09 21:36:09.400,=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:36:36.159,D:\WorkspacePhSoftwares\ifood-farmacia\infra\ifood.pas=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:36:46.081,D:\WorkspacePhSoftwares\ifood-farmacia\infra\ifood.config.config=D:\WorkspacePhSoftwares\ifood-farmacia\infra\ifood.config</Transaction>
+    <Transaction>2026/02/09 21:37:15.544,=D:\WorkspacePhSoftwares\ifood-farmacia\Unit2.pas</Transaction>
+    <Transaction>2026/02/09 21:37:23.922,=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:37:54.875,D:\WorkspacePhSoftwares\ifood-farmacia\dto\ifood.auth.pas=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:38:09.938,=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:38:21.558,D:\WorkspacePhSoftwares\ifood-farmacia\dto\ifood.item.pas=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:42:37.583,=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:42:48.838,D:\WorkspacePhSoftwares\ifood-farmacia\infra\http\rest_client.pas=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:43:23.534,=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:43:55.441,D:\WorkspacePhSoftwares\ifood-farmacia\services\ifood_item_service.pas=D:\WorkspacePhSoftwares\ifood-farmacia\Unit1.pas</Transaction>
+    <Transaction>2026/02/09 21:48:03.943,D:\WorkspacePhSoftwares\ifood-farmacia\infra\http\rest_client.pas=</Transaction>
+  </Transactions>
+</BorlandProject>
