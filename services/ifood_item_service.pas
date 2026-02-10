@@ -4,9 +4,11 @@ interface
 
 uses
   System.SysUtils,
+  System.Classes,
   System.JSON,
-  REST.Client,
-  REST.Types,
+  System.Net.HttpClient,
+  System.Net.URLClient,
+  System.Net.HttpClientComponent,
   ifood.config,
   ifood.item;
 
@@ -22,7 +24,7 @@ type
     function CriarJSONItems(AItems: TArray<TIFoodItemDTO>): string;
 
     function ExecutarRequest(
-      AMethod: TRESTRequestMethod;
+      const AMethod: string;
       const AResource: string;
       AItems: TArray<TIFoodItemDTO>
     ): Boolean;
@@ -41,57 +43,54 @@ implementation
 constructor TIFoodItemService.Create(
   const AClientId, AClientSecret, AMerchantId: string);
 begin
-  FClientId := AClientId;
+  FClientId     := AClientId;
   FClientSecret := AClientSecret;
-  FMerchantId := AMerchantId;
-  FAccessToken := '';
+  FMerchantId   := AMerchantId;
+  FAccessToken  := '';
 end;
 
 function TIFoodItemService.GerarToken: Boolean;
 var
-  RESTClient: TRESTClient;
-  RESTRequest: TRESTRequest;
-  RESTResponse: TRESTResponse;
-  Body: string;
+  Http: TNetHTTPClient;
+  Params: TStringList;
+  Resp: IHTTPResponse;
   Json: TJSONObject;
 begin
   Result := False;
 
-  Body :=
-    'grant_type=client_credentials' +
-    '&client_id=' + FClientId +
-    '&client_secret=' + FClientSecret;
-
-  RESTClient := TRESTClient.Create(IFOOD_BASE_URL);
-  RESTRequest := TRESTRequest.Create(nil);
-  RESTResponse := TRESTResponse.Create(nil);
+  Http := TNetHTTPClient.Create(nil);
+  Params := TStringList.Create;
   try
-    RESTRequest.Client := RESTClient;
-    RESTRequest.Response := RESTResponse;
-    RESTRequest.Method := rmPOST;
-    RESTRequest.Resource := IFOOD_TOKEN_URL;
+    Http.ContentType := 'application/x-www-form-urlencoded';
+    Http.CustomHeaders['Accept'] := 'application/json';
 
-    RESTRequest.AddParameter('Content-Type',
-      'application/x-www-form-urlencoded', pkHTTPHEADER, [poDoNotEncode]);
-    RESTRequest.AddBody(Body, ctAPPLICATION_X_WWW_FORM_URLENCODED);
+    Params.Add('grantType=client_credentials');
+    Params.Add('clientId=' + FClientId);
+    Params.Add('clientSecret=' + FClientSecret);
 
-    RESTRequest.Execute;
+    Resp := Http.Post(
+      IFOOD_BASE_URL + IFOOD_TOKEN_URL,
+      Params
+    );
 
-    if RESTResponse.StatusCode = 200 then
+    if Resp.StatusCode = 200 then
     begin
-      Json := TJSONObject.ParseJSONValue(RESTResponse.Content) as TJSONObject;
-      if Json <> nil then
+      Json := TJSONObject.ParseJSONValue(
+        Resp.ContentAsString(TEncoding.UTF8)
+      ) as TJSONObject;
       try
-        FAccessToken := Json.GetValue('access_token').Value;
-        Result := True;
+        if Assigned(Json) then
+        begin
+          FAccessToken := Json.GetValue('access_token').Value;
+          Result := True;
+        end;
       finally
         Json.Free;
       end;
     end;
   finally
-    RESTResponse.Free;
-    RESTRequest.Free;
-    RESTClient.Free;
+    Params.Free;
+    Http.Free;
   end;
 end;
 
@@ -102,10 +101,9 @@ var
   Item: TIFoodItemDTO;
   Obj, Details, Cat, Prices, Inventory, Multiple: TJSONObject;
   ScaleArr, ChannelsArr: TJSONArray;
-  i: Integer;
-  ScalePrice: TIFoodItemScalePriceDTO;
-  ch: string;
   ScaleObj: TJSONObject;
+  ScalePrice: TIFoodItemScalePriceDTO;
+  i: Integer;
 begin
   Root := TJSONArray.Create;
   try
@@ -130,28 +128,29 @@ begin
       Details.AddPair('unit', Item.Details.UnitMeasure);
       Details.AddPair('imageUrl', Item.Details.ImageUrl);
       Details.AddPair('description', Item.Details.Description);
-      Details.AddPair('nearExpiration',
-        TJSONBool.Create(Item.Details.NearExpiration));
+      Details.AddPair(
+        'nearExpiration',
+        TJSONBool.Create(Item.Details.NearExpiration)
+      );
       Obj.AddPair('details', Details);
 
       // prices
       Prices := TJSONObject.Create;
       Prices.AddPair('price',
-        TJSONString.Create(FormatFloat('0.##', Item.Prices.Price)));
+        TJSONNumber.Create(Item.Prices.Price));
       Prices.AddPair('promotionPrice',
-        TJSONString.Create(FormatFloat('0.##', Item.Prices.PromotionPrice)));
+        TJSONNumber.Create(Item.Prices.PromotionPrice));
       Obj.AddPair('prices', Prices);
 
       // scalePrices
       ScaleArr := TJSONArray.Create;
-      for i := 0 to Length(Item.ScalePrices) - 1 do
+      for ScalePrice in Item.ScalePrices do
       begin
-        ScalePrice := Item.ScalePrices[i];
         ScaleObj := TJSONObject.Create;
         ScaleObj.AddPair('price',
-          TJSONString.Create(FormatFloat('0.##', ScalePrice.Price)));
+          TJSONNumber.Create(ScalePrice.Price));
         ScaleObj.AddPair('quantity',
-          TJSONString.Create(FormatFloat('0.##', ScalePrice.Quantity)));
+          TJSONNumber.Create(ScalePrice.Quantity));
         ScaleArr.AddElement(ScaleObj);
       end;
       Obj.AddPair('scalePrices', ScaleArr);
@@ -159,23 +158,20 @@ begin
       // inventory
       Inventory := TJSONObject.Create;
       Inventory.AddPair('stock',
-        TJSONString.Create(FormatFloat('0.##', Item.Inventory.Stock)));
+        TJSONNumber.Create(Item.Inventory.Stock));
       Obj.AddPair('inventory', Inventory);
 
       // multiple
       Multiple := TJSONObject.Create;
       Multiple.AddPair('originalEan', Item.Multiple.OriginalEan);
       Multiple.AddPair('quantity',
-        TJSONString.Create(FormatFloat('0.##', Item.Multiple.Quantity)));
+        TJSONNumber.Create(Item.Multiple.Quantity));
       Obj.AddPair('multiple', Multiple);
 
       // channels
       ChannelsArr := TJSONArray.Create;
-      for i := 0 to Length(Item.Channels) - 1 do
-      begin
-        ch := Item.Channels[i];
-        ChannelsArr.Add(ch);
-      end;
+      for i := 0 to High(Item.Channels) do
+        ChannelsArr.Add(Item.Channels[i]);
       Obj.AddPair('channels', ChannelsArr);
 
       Root.AddElement(Obj);
@@ -188,59 +184,57 @@ begin
 end;
 
 function TIFoodItemService.ExecutarRequest(
-  AMethod: TRESTRequestMethod;
-  const AResource: string; AItems: TArray<TIFoodItemDTO>): Boolean;
+  const AMethod: string;
+  const AResource: string;
+  AItems: TArray<TIFoodItemDTO>): Boolean;
 var
-  RESTClient: TRESTClient;
-  RESTRequest: TRESTRequest;
-  RESTResponse: TRESTResponse;
+  Http: TNetHTTPClient;
+  Body: TStringStream;
+  Resp: IHTTPResponse;
 begin
   Result := False;
 
   if (FAccessToken = '') and (not GerarToken) then
     Exit;
 
-  RESTClient := TRESTClient.Create(IFOOD_BASE_URL);
-  RESTRequest := TRESTRequest.Create(nil);
-  RESTResponse := TRESTResponse.Create(nil);
+  Http := TNetHTTPClient.Create(nil);
+  Body := TStringStream.Create(CriarJSONItems(AItems), TEncoding.UTF8);
   try
-    RESTRequest.Client := RESTClient;
-    RESTRequest.Response := RESTResponse;
-    RESTRequest.Method := AMethod;
-    RESTRequest.Resource := AResource;
+    Http.ContentType := 'application/json';
+    Http.CustomHeaders['Authorization'] := 'Bearer ' + FAccessToken;
 
-    RESTRequest.AddParameter('Authorization', 'Bearer ' + FAccessToken,
-      pkHTTPHEADER, [poDoNotEncode]);
-    RESTRequest.AddParameter('Content-Type',
-      'application/json', pkHTTPHEADER, [poDoNotEncode]);
+    if SameText(AMethod, 'POST') then
+      Resp := Http.Post(IFOOD_BASE_URL + AResource, Body)
+    else if SameText(AMethod, 'PATCH') then
+      Resp := Http.Patch(IFOOD_BASE_URL + AResource, Body)
+    else
+      Exit;
 
-    RESTRequest.AddBody(CriarJSONItems(AItems), ctAPPLICATION_JSON);
-
-    RESTRequest.Execute;
-
-    Result := RESTResponse.StatusCode in [200, 201, 202];
+    Result := Resp.StatusCode in [200, 201, 202];
   finally
-    RESTResponse.Free;
-    RESTRequest.Free;
-    RESTClient.Free;
+    Body.Free;
+    Http.Free;
   end;
 end;
 
 function TIFoodItemService.EnviarItens(
   AItems: TArray<TIFoodItemDTO>): Boolean;
 begin
-  Result :=
-    ExecutarRequest(rmPOST,
-      '/item/v1.0/ingestion/' + FMerchantId + '?reset=false',
-      AItems);
+  Result := ExecutarRequest(
+    'POST',
+    '/item/v1.0/ingestion/' + FMerchantId + '?reset=false',
+    AItems
+  );
 end;
 
 function TIFoodItemService.AtualizarItensParcial(
   AItems: TArray<TIFoodItemDTO>): Boolean;
 begin
-  Result :=
-    ExecutarRequest(rmPATCH,
-      '/item/v1.0/ingestion/' + FMerchantId, AItems);
+  Result := ExecutarRequest(
+    'PATCH',
+    '/item/v1.0/ingestion/' + FMerchantId,
+    AItems
+  );
 end;
 
 end.
